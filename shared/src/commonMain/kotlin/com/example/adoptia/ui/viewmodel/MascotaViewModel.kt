@@ -18,7 +18,8 @@ data class MascotasUiState(
     val solicitudes: List<SolicitudDto> = emptyList(),
     val refugios: List<RefugioDto> = emptyList(),
     val mensaje: String? = null,
-    val cargando: Boolean = false
+    val cargando: Boolean = false,
+    val actualizado: Int = 0          // sube cada vez que llegan datos nuevos del backend
 )
 
 class MascotaViewModel(
@@ -29,6 +30,25 @@ class MascotaViewModel(
     val estado: StateFlow<MascotasUiState> = _estado
 
     fun cargar() = ejecutar(null) { }
+
+    // Vuelve a pedir las listas sin mostrar la barra de carga (para las notificaciones)
+    fun refrescar() {
+        viewModelScope.launch {
+            try {
+                val mascotas = repository.mascotas()
+                val solicitudes = repository.solicitudes()
+                val refugios = repository.refugios()
+                _estado.value = _estado.value.copy(
+                    mascotas = mascotas,
+                    solicitudes = solicitudes,
+                    refugios = refugios,
+                    actualizado = _estado.value.actualizado + 1
+                )
+            } catch (e: Throwable) {
+                // Si falla, se intenta en la siguiente vuelta
+            }
+        }
+    }
 
     // Cliente
     fun adoptar(mascotaId: Int, cliente: String) =
@@ -63,7 +83,8 @@ class MascotaViewModel(
                     mascotas = repository.mascotas(),
                     solicitudes = repository.solicitudes(),
                     refugios = repository.refugios(),
-                    mensaje = mensajeExito
+                    mensaje = mensajeExito,
+                    actualizado = _estado.value.actualizado + 1
                 )
                 alTerminar(true)
             } catch (e: ClientRequestException) {

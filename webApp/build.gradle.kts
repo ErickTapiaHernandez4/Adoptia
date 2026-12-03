@@ -24,6 +24,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
             implementation("org.jetbrains.kotlinx:kotlinx-browser:0.3")
+
         }
     }
 }
