@@ -15,35 +15,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ---------- Colores de Adoptia: naranja cálido + verde azulado ----------
-val Naranja = Color(0xFFEEE8E8)
-val NaranjaClaro = Color(0xFF00BCB4)
-val VerdeAzulado = Color(0xFF66C637)
-val VerdeAzuladoClaro = Color(0xFFFFB547)
-val Crema = Color(0xFF2A8C82)
-val CafeOscuro = Color(0xFF231A15)
+// ---------- Paleta "Tierno y dulce" ----------
+val RosaPalo = Color(0xFFFADADD)
+val RosaChicle = Color(0xFFF8C8DC)
+val Crema = Color(0xFFFFF1E6)
+val Lavanda = Color(0xFFCDB4DB)
+val Celeste = Color(0xFFA2D2FF)
+
+// Textos oscuros para que se lean bien sobre los colores pastel
+val MoradoOscuro = Color(0xFF3B2A4A)
+val MoradoMedio = Color(0xFF6B5579)
 
 // Colores para el estado de las solicitudes
 val ColorPendiente = Color(0xFFB7791F)
 val ColorAprobada = Color(0xFF2E7D32)
 val ColorRechazada = Color(0xFFC62828)
 
+// Nombres anteriores (por si alguna pantalla todavía los usa)
+val Naranja = Lavanda
+val NaranjaClaro = RosaPalo
+val VerdeAzulado = Celeste
+val VerdeAzuladoClaro = RosaChicle
+val CafeOscuro = MoradoOscuro
+
 private val Colores = lightColorScheme(
-    primary = Naranja,
-    onPrimary = Color.White,
-    primaryContainer = NaranjaClaro,
-    onPrimaryContainer = Color(0xFF4A1F00),
-    secondary = VerdeAzulado,
-    onSecondary = Color.White,
-    secondaryContainer = VerdeAzuladoClaro,
-    onSecondaryContainer = Color(0xFF00201D),
-    background = Crema,
-    onBackground = CafeOscuro,
-    surface = Color.White,
-    onSurface = CafeOscuro,
-    surfaceVariant = Color(0xFFF4E6DD),
-    onSurfaceVariant = Color(0xFF52443C),
-    outline = Color(0xFFD8C2B5),
+    primary = Lavanda,                 // botones principales
+    onPrimary = MoradoOscuro,          // texto de los botones
+    primaryContainer = RosaPalo,
+    onPrimaryContainer = MoradoOscuro,
+    secondary = Celeste,               // botones secundarios / detalles
+    onSecondary = MoradoOscuro,
+    secondaryContainer = RosaChicle,
+    onSecondaryContainer = MoradoOscuro,
+    background = Crema,                // fondo de todas las pantallas
+    onBackground = MoradoOscuro,
+    surface = Color.White,             // tarjetas y campos de texto
+    onSurface = MoradoOscuro,
+    surfaceVariant = RosaPalo,
+    onSurfaceVariant = MoradoMedio,
+    outline = Color(0xFFB39BC4),       // borde de los campos de texto
     error = Color(0xFFBA1A1A),
 )
 
