@@ -2,6 +2,7 @@ package com.example.adoptia.data.remote
 
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -18,6 +19,10 @@ class MascotaApiService(private val client: HttpClient) {
             contentType(ContentType.Application.Json)
             setBody(mascota)
         }
+    }
+
+    suspend fun eliminarMascota(id: Int) {
+        client.delete("${ApiClient.BASE_URL}/api/mascotas/$id")
     }
 
     suspend fun solicitudes(): List<SolicitudDto> =

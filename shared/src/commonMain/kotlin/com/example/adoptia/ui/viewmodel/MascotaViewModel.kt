@@ -38,6 +38,8 @@ class MascotaViewModel(
     fun agregarMascota(mascota: MascotaDto, alTerminar: (Boolean) -> Unit = {}) =
         ejecutar("Mascota publicada", alTerminar) { repository.agregarMascota(mascota) }
 
+    fun eliminarMascota(id: Int) = ejecutar("Mascota eliminada") { repository.eliminarMascota(id) }
+
     fun aprobar(id: Int) = ejecutar("Solicitud aprobada") { repository.aprobar(id) }
 
     fun rechazar(id: Int) = ejecutar("Solicitud rechazada") { repository.rechazar(id) }
