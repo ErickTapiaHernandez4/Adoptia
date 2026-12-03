@@ -3,6 +3,8 @@ package com.example.adoptia.data.repository
 import com.example.adoptia.data.remote.ApiClient
 import com.example.adoptia.data.remote.MascotaApiService
 import com.example.adoptia.data.remote.MascotaDto
+import com.example.adoptia.data.remote.NuevoRefugioDto
+import com.example.adoptia.data.remote.RefugioDto
 import com.example.adoptia.data.remote.SolicitudDto
 
 class MascotaRepository(
@@ -20,4 +22,8 @@ class MascotaRepository(
     suspend fun aprobar(id: Int) = servicio.cambiarSolicitud(id, "aprobar")
 
     suspend fun rechazar(id: Int) = servicio.cambiarSolicitud(id, "rechazar")
+
+    suspend fun refugios(): List<RefugioDto> = servicio.refugios()
+
+    suspend fun registrarRefugio(refugio: NuevoRefugioDto) = servicio.registrarRefugio(refugio)
 }

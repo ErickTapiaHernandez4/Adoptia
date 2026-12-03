@@ -3,8 +3,12 @@ package com.example.adoptia.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.adoptia.data.remote.MascotaDto
+import com.example.adoptia.data.remote.NuevoRefugioDto
+import com.example.adoptia.data.remote.RefugioDto
 import com.example.adoptia.data.remote.SolicitudDto
 import com.example.adoptia.data.repository.MascotaRepository
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -12,6 +16,7 @@ import kotlinx.coroutines.launch
 data class MascotasUiState(
     val mascotas: List<MascotaDto> = emptyList(),
     val solicitudes: List<SolicitudDto> = emptyList(),
+    val refugios: List<RefugioDto> = emptyList(),
     val mensaje: String? = null,
     val cargando: Boolean = false
 )
@@ -25,18 +30,29 @@ class MascotaViewModel(
 
     fun cargar() = ejecutar(null) { }
 
+    // Cliente
     fun adoptar(mascotaId: Int, cliente: String) =
         ejecutar("Solicitud enviada") { repository.crearSolicitud(mascotaId, cliente) }
 
-    fun agregarMascota(mascota: MascotaDto) =
-        ejecutar("Mascota agregada") { repository.agregarMascota(mascota) }
+    // Refugio
+    fun agregarMascota(mascota: MascotaDto, alTerminar: (Boolean) -> Unit = {}) =
+        ejecutar("Mascota publicada", alTerminar) { repository.agregarMascota(mascota) }
 
     fun aprobar(id: Int) = ejecutar("Solicitud aprobada") { repository.aprobar(id) }
 
     fun rechazar(id: Int) = ejecutar("Solicitud rechazada") { repository.rechazar(id) }
 
-    // Hace la acción, y después vuelve a pedir las listas a la base de datos.
-    private fun ejecutar(mensajeExito: String?, accion: suspend () -> Unit) {
+    // Administrador
+    fun registrarRefugio(refugio: NuevoRefugioDto, alTerminar: (Boolean) -> Unit = {}) =
+        ejecutar("Refugio registrado", alTerminar) { repository.registrarRefugio(refugio) }
+
+    // Hace la acción y después vuelve a pedir las listas al backend.
+    // alTerminar(true) si salió bien, alTerminar(false) si hubo error.
+    private fun ejecutar(
+        mensajeExito: String?,
+        alTerminar: (Boolean) -> Unit = {},
+        accion: suspend () -> Unit
+    ) {
         viewModelScope.launch {
             _estado.value = _estado.value.copy(cargando = true, mensaje = null)
             try {
@@ -44,13 +60,29 @@ class MascotaViewModel(
                 _estado.value = MascotasUiState(
                     mascotas = repository.mascotas(),
                     solicitudes = repository.solicitudes(),
+                    refugios = repository.refugios(),
                     mensaje = mensajeExito
                 )
-            } catch (e: Exception) {
+                alTerminar(true)
+            } catch (e: ClientRequestException) {
+                // El backend contestó con error (por ejemplo "Ese usuario ya existe")
+                val texto = try {
+                    e.response.bodyAsText()
+                } catch (ex: Throwable) {
+                    ""
+                }
+                _estado.value = _estado.value.copy(
+                    cargando = false,
+                    mensaje = texto.ifBlank { "No se pudo completar la acción" }
+                )
+                alTerminar(false)
+            } catch (e: Throwable) {
+                // En la web los errores de red no son Exception, por eso Throwable
                 _estado.value = _estado.value.copy(
                     cargando = false,
                     mensaje = "No se pudo conectar con el servidor"
                 )
+                alTerminar(false)
             }
         }
     }

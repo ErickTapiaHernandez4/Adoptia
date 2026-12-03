@@ -34,4 +34,14 @@ class MascotaApiService(private val client: HttpClient) {
     suspend fun cambiarSolicitud(id: Int, accion: String) {
         client.post("${ApiClient.BASE_URL}/api/solicitudes/$id/$accion")
     }
+
+    suspend fun refugios(): List<RefugioDto> =
+        client.get("${ApiClient.BASE_URL}/api/refugios").body()
+
+    suspend fun registrarRefugio(refugio: NuevoRefugioDto) {
+        client.post("${ApiClient.BASE_URL}/api/refugios") {
+            contentType(ContentType.Application.Json)
+            setBody(refugio)
+        }
+    }
 }
