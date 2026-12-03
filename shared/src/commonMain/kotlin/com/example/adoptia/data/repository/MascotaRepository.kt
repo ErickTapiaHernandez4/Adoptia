@@ -14,6 +14,8 @@ class MascotaRepository(
 
     suspend fun agregarMascota(mascota: MascotaDto) = servicio.agregarMascota(mascota)
 
+    suspend fun eliminarMascota(id: Int) = servicio.eliminarMascota(id)
+
     suspend fun solicitudes(): List<SolicitudDto> = servicio.solicitudes()
 
     suspend fun crearSolicitud(mascotaId: Int, cliente: String) =

@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -311,6 +312,7 @@ fun RefugioScreen(sesion: SesionUsuario, onCerrarSesion: () -> Unit, onOpenSenso
     var fotoBytes by remember { mutableStateOf<ByteArray?>(null) }
     val vistaPrevia = remember(fotoBytes) { fotoBytes?.let { bytesAImagen(it) } }
     val elegirFoto = rememberSelectorFoto { bytes -> fotoBytes = bytes }
+    var aEliminar by remember { mutableStateOf<MascotaDto?>(null) }
 
     // null = sin botón del acelerómetro (solo lo ve el cliente)
     PlantillaRol(
@@ -469,11 +471,40 @@ fun RefugioScreen(sesion: SesionUsuario, onCerrarSesion: () -> Unit, onOpenSenso
             MensajeVacio("Todavía no publicas mascotas")
         }
         Cuadricula(misMascotas) { m, modifier ->
-            TarjetaMarketplace(
-                m = m,
-                etiqueta = if (esAdoptada(m, estado.solicitudes)) "Adoptada" else null,
-                modifier = modifier,
-                onClick = null
+            Column(modifier = modifier) {
+                TarjetaMarketplace(
+                    m = m,
+                    etiqueta = if (esAdoptada(m, estado.solicitudes)) "Adoptada" else null,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = null
+                )
+                TextButton(onClick = { aEliminar = m }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Eliminar", color = ColorRechazada)
+                }
+            }
+        }
+
+        // Ventana para confirmar antes de borrar
+        val porBorrar = aEliminar
+        if (porBorrar != null) {
+            AlertDialog(
+                onDismissRequest = { aEliminar = null },
+                title = { Text("¿Eliminar a ${porBorrar.nombre}?") },
+                text = { Text("También se borrarán sus solicitudes de adopción. No se puede deshacer.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        vm.eliminarMascota(porBorrar.id)
+                        aEliminar = null
+                    }) {
+                        Text("Eliminar", color = ColorRechazada)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { aEliminar = null }) {
+                        Text("Cancelar", color = MoradoOscuro)
+                    }
+                },
+                containerColor = Color.White
             )
         }
     }
