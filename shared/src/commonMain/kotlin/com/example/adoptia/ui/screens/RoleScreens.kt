@@ -46,6 +46,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +65,10 @@ import com.example.adoptia.data.remote.RefugioDto
 import com.example.adoptia.data.remote.SolicitudDto
 import com.example.adoptia.domain.model.SesionUsuario
 import com.example.adoptia.foto.rememberSelectorFoto
+import com.example.adoptia.notificaciones.Aviso
+import com.example.adoptia.notificaciones.VigilanteCliente
+import com.example.adoptia.notificaciones.mostrarNotificacion
+import com.example.adoptia.notificaciones.pedirPermisoNotificaciones
 import com.example.adoptia.ui.components.FotoMascota
 import com.example.adoptia.ui.components.bytesABase64
 import com.example.adoptia.ui.components.bytesAImagen
@@ -208,6 +213,38 @@ fun ClienteScreen(sesion: SesionUsuario, onCerrarSesion: () -> Unit, onOpenSenso
     var pestana by remember { mutableStateOf(0) }            // 0 = Explorar, 1 = Mis solicitudes
     var seleccionada by remember { mutableStateOf<MascotaDto?>(null) }
 
+    // ---- Notificaciones: aprobación/rechazo y mascotas nuevas ----
+    val estadoVm by vm.estado.collectAsState()
+    val vigilante = remember(sesion.nombre) { VigilanteCliente(sesion.nombre) }
+    var aviso by remember { mutableStateOf<Aviso?>(null) }
+
+    // Pide permiso y revisa el backend cada 20 segundos
+    LaunchedEffect(Unit) {
+        pedirPermisoNotificaciones()
+        while (true) {
+            delay(20_000)
+            vm.refrescar()
+        }
+    }
+
+    // Cada vez que llegan datos nuevos, compara y avisa
+    LaunchedEffect(estadoVm.actualizado) {
+        if (estadoVm.actualizado > 0) {
+            vigilante.revisar(estadoVm).forEach { nuevo ->
+                mostrarNotificacion("${nuevo.emoji} ${nuevo.titulo}", nuevo.mensaje)
+                aviso = nuevo
+            }
+        }
+    }
+
+    // El aviso dentro de la app se quita solo después de 8 segundos
+    LaunchedEffect(aviso) {
+        if (aviso != null) {
+            delay(8_000)
+            aviso = null
+        }
+    }
+
     // El cliente SÍ ve el botón del acelerómetro
     PlantillaRol(
         "Encuentra a tu nuevo mejor amigo",
@@ -218,6 +255,13 @@ fun ClienteScreen(sesion: SesionUsuario, onCerrarSesion: () -> Unit, onOpenSenso
         anchoMaximo = 1100.dp
     ) { estado ->
         val mias = estado.solicitudes.filter { it.cliente == sesion.nombre }
+
+        // Aviso llamativo dentro de la app (también llega como notificación)
+        val avisoActual = aviso
+        if (avisoActual != null) {
+            TarjetaAviso(avisoActual) { aviso = null }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
 
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -506,6 +550,32 @@ fun RefugioScreen(sesion: SesionUsuario, onCerrarSesion: () -> Unit, onOpenSenso
                 },
                 containerColor = Color.White
             )
+        }
+    }
+}
+
+// Tarjeta con degradado para los avisos (aprobada, rechazada, mascota nueva)
+@Composable
+private fun TarjetaAviso(aviso: Aviso, onCerrar: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Celeste, Lavanda, RosaChicle)))
+            .clickable(onClick = onCerrar)
+            .padding(16.dp)
+    ) {
+        Column {
+            Text(
+                text = aviso.titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MoradoOscuro
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(text = aviso.mensaje, style = MaterialTheme.typography.bodyMedium, color = MoradoOscuro)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(text = "Toca para cerrar", style = MaterialTheme.typography.labelSmall, color = MoradoMedio)
         }
     }
 }
